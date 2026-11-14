@@ -119,7 +119,9 @@ multiple branches open simultaneously without stashing or switching.
 
 ### Tmux layout
 
-One tmux **session** per project, one **window** per worktree. Each window has
+One tmux **session** per project, one **window** per worktree directory in
+the project. `zproj` with no arguments opens those worktrees and ignores
+linked worktrees checked out outside the project directory. Each window has
 three panes, all opened in the worktree directory:
 
 ```
@@ -359,7 +361,7 @@ Run `zproj <command> --help` for details on any command.
 zproj --test
 ```
 
-462 tests pass in the default suite. Some checks are skipped when optional
+487 tests pass in the default suite. Some checks are skipped when optional
 tools or agent binaries are absent; the one slow Lima VM test (`LM5`) is
 skipped unless you set `ZPROJ_TEST_LIMA_VM=1` and have `limactl` installed.
 Coverage includes init, clone, upgrade, worktree management, fork/update/join,
