@@ -4,7 +4,7 @@ set -euo pipefail
 # ─── Constants ────────────────────────────────────────────────────────────────
 
 readonly SCRIPT_NAME="zproj"
-readonly VERSION="4.21.1"
+readonly VERSION="4.22.0"
 readonly BARE_DIR=".bare"
 readonly GIT_POINTER=".git"
 readonly MIN_GIT_VERSION="2.5.0"
@@ -12,7 +12,7 @@ readonly MIN_TMUX_VERSION="3.0"
 readonly REVIEW_NOTES_RELPATH=".agents/plans/review-notes.md"
 
 # Known coding agents in discovery order (single source of truth)
-readonly _KNOWN_AGENTS=(opencode claude codex amp aider goose gemini pi hermes agent)
+readonly _KNOWN_AGENTS=(opencode claude codex amp aider goose gemini pi hermes agent rovo)
 
 # Review / merge prompts default under the project tree (mounted at ZPROJ_LIMA_MOUNT in guest).
 readonly ZPROJ_HANDOFF_DIRNAME=".zproj"
@@ -3773,7 +3773,7 @@ ${BOLD}Usage:${RESET} $SCRIPT_NAME launch <worktree-dir>
     Run ${CYAN}$SCRIPT_NAME --env${RESET} to see which editor and agent will be used.
 
   ${BOLD}Auto-discovered agents (in order):${RESET}
-    opencode, claude, codex, amp, aider, goose, gemini, pi, hermes, agent (Cursor)
+    opencode, claude, codex, amp, aider, goose, gemini, pi, hermes, agent (Cursor), rovo
 
   ${BOLD}Repo-preferred agent:${RESET}
     If the worktree contains .cursor/, .cursorrules, or .cursorignore,
@@ -5262,17 +5262,18 @@ _integrate_configure_agents() {
     dim "  [not installed]  gemini"
   fi
 
-  # ── Silence-fallback agents (no terminal notification API) ────────────────
+  # ── Agents without a zproj BEL setup ─────────────────────────────────────
   local _silence_agents=()
   command -v amp    &>/dev/null && _silence_agents+=(amp)
   command -v goose  &>/dev/null && _silence_agents+=(goose)
   command -v hermes &>/dev/null && _silence_agents+=(hermes)
   command -v agent  &>/dev/null && _silence_agents+=(agent)
+  command -v rovo   &>/dev/null && _silence_agents+=(rovo)
 
   if [[ ${#_silence_agents[@]} -gt 0 ]]; then
     local ag
     for ag in "${_silence_agents[@]}"; do
-      step "  [silence fallback]  ${ag}  (no terminal notification API — uses monitor-silence)"
+      step "  [silence fallback]  ${ag}  (uses monitor-silence)"
     done
   fi
 }
@@ -6072,6 +6073,23 @@ STUB
   _t_check "A10: hermes listed in _KNOWN_AGENTS" test "$a10_in_known" -eq 0
   _t_check "A10: hermes is wired into the silence-fallback block" \
     grep -qE 'command -v hermes.*_silence_agents\+=\(hermes\)' "$_ZPROJ_SELF"
+
+  _section "A11 — agent: discover standalone Rovo CLI without changing existing priority"
+  local a11_bin="$tmp/a11-bin" a11_result
+  mkdir -p "$a11_bin"
+  printf '#!/bin/sh\nexit 0\n' > "$a11_bin/rovo"
+  chmod +x "$a11_bin/rovo"
+  a11_result="$(PATH="$a11_bin" CODING_AGENT="" _resolve_ai 2>/dev/null)"
+  _t_check "A11: rovo is auto-discovered" test "$a11_result" = rovo
+  a11_result="$(PATH="$a11_bin" CODING_AGENT="" _resolve_ai_sandbox 2>/dev/null)"
+  _t_check "A11: sandbox resolution also finds rovo" test "$a11_result" = rovo
+  a11_result="$(PATH="$a11_bin" _integrate_configure_agents true)"
+  _t_grep "A11: rovo uses the silence fallback" "rovo .*monitor-silence" echo "$a11_result"
+  cp "$a11_bin/rovo" "$a11_bin/agent"
+  a11_result="$(PATH="$a11_bin" CODING_AGENT="" _resolve_ai 2>/dev/null)"
+  _t_check "A11: Cursor still takes priority over rovo" test "$a11_result" = agent
+  a11_result="$(PATH="$a11_bin" CODING_AGENT=rovo _resolve_ai 2>/dev/null)"
+  _t_check "A11: an explicit rovo override still wins" test "$a11_result" = rovo
 
   # ── Section: _repo_preferred_cursor / cursor repo detection ──────────────
 

@@ -36,7 +36,11 @@ your coding agent to wire up your editor with the review workflow.
 | [Lima](https://github.com/lima-vm/lima) | (any recent) | Optional: `limactl` on `PATH` for `--sandbox` (guest coding agent in a Linux VM) |
 
 One of the following coding agents is auto-discovered (or set `$CODING_AGENT`):
-`opencode`, `claude`, `codex`, `amp`, `aider`, `goose`, `gemini`, `pi`, `hermes`, `agent` (Cursor)
+`opencode`, `claude`, `codex`, `amp`, `aider`, `goose`, `gemini`, `pi`, `hermes`, `agent` (Cursor), `rovo`
+
+> To use [Atlassian Rovo CLI](https://community.atlassian.com/forums/discussion/3315222/introducing-rovo-cli-beta),
+> run `rovo` once and sign in if prompted. Set `export CODING_AGENT=rovo` to
+> prefer it when other agents are installed. Check the selection with `zproj --env`.
 
 > **Cursor CLI Agent:** In repositories containing `.cursor/`, `.cursorrules`,
 > or `.cursorignore`, the Cursor CLI agent (`agent`) is automatically preferred
@@ -294,8 +298,8 @@ any coding agent finishes working in a tmux pane, you get a desktop
 notification with worktree context.
 
 **Agent layer**: configures each installed agent to emit BEL on idle (claude,
-aider, codex, gemini). Agents without a notification API (amp, goose, hermes,
-agent) use a `monitor-silence` fallback.
+aider, codex, gemini). For amp, goose, hermes, agent and rovo, zproj uses
+tmux's `monitor-silence` fallback.
 
 **tmux layer**: installs `alert-bell` and `alert-silence` hooks that call
 `zproj notify`. Installs use **`set-hook -g`** (replace one handler) so each
@@ -361,9 +365,9 @@ Run `zproj <command> --help` for details on any command.
 zproj --test
 ```
 
-487 tests pass in the default suite. Some checks are skipped when optional
-tools or agent binaries are absent; the one slow Lima VM test (`LM5`) is
-skipped unless you set `ZPROJ_TEST_LIMA_VM=1` and have `limactl` installed.
+The suite includes over 490 checks. It skips checks that need unavailable
+tools or agent binaries. The slow Lima VM test (`LM5`) runs only when
+you set `ZPROJ_TEST_LIMA_VM=1` and have `limactl` installed.
 Coverage includes init, clone, upgrade, worktree management, fork/update/join,
 interactive menu, review workflow, tmux binding installation, diagnostics,
 integrate, notify, Lima sandbox flags, and tool detection.
